@@ -1,0 +1,23 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "EnhancedAttackIndicator",
+	"Description": "Add enemy attack indicators easily. Comes with various different designs & is completely adjustable",
+	"Category": "Combat",
+	"CreatedBy": "Arhi Games",
+	"CreatedByURL": "https://arhigames.com",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "EnhancedAttackIndicator",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
