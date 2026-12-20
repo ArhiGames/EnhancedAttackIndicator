@@ -57,3 +57,22 @@ TScriptInterface<IAttackIndicator> UAttackIndicatorStatics::CreateCircularAttack
 	
 	return DecalCollection;
 }
+
+TScriptInterface<IAttackIndicator> UAttackIndicatorStatics::CreateTextureBasedAttackIndicator(
+	const UObject* WorldContextObject, UMaterialInterface* InAttackIndicatorMaterial, const FTransform& InTransform)
+{
+	UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
+	if (!World)
+	{
+		return nullptr;
+	}
+	
+	if (AAttackIndicatorDecal* AttackIndicatorDecal = World->SpawnActor<AAttackIndicatorDecal>(AAttackIndicatorDecal::StaticClass(), InTransform))
+	{
+		AttackIndicatorDecal->SetIndicatorDecalMaterial(InAttackIndicatorMaterial, true);
+		AttackIndicatorDecal->SetIndicatorProgressDynamic(0.f);
+		return AttackIndicatorDecal;
+	}
+	
+	return nullptr;
+}

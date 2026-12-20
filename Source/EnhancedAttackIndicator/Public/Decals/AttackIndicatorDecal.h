@@ -23,4 +23,7 @@ public:
 	virtual void SetIndicatorProgressDynamic(const float Progress) const override;
 	UFUNCTION(BlueprintCallable)
 	virtual void SetCircularAttackIndicatorDataDynamic(const float Angle, const float InnerRadius = 0.f) const override;
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void RemoveAttackIndicator() override;
 };

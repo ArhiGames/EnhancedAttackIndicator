@@ -83,3 +83,8 @@ void AAttackIndicatorDecalCollection::SetCircularAttackIndicatorDataDynamic(cons
 		} 
 	}
 }
+
+void AAttackIndicatorDecalCollection::RemoveAttackIndicator()
+{
+	Destroy();
+}

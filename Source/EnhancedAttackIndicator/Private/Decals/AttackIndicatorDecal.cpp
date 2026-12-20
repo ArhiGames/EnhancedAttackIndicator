@@ -9,6 +9,8 @@
 AAttackIndicatorDecal::AAttackIndicatorDecal()
 {
 	PrimaryActorTick.bCanEverTick = false;
+	
+	GetDecal()->DecalSize = FVector{ 2048.f, 256.f, 256.f };
 }
 
 void AAttackIndicatorDecal::SetIndicatorDecalMaterial(UMaterialInterface* MaterialInterface, const bool bRequireDynamicMaterial)
@@ -37,4 +39,9 @@ void AAttackIndicatorDecal::SetCircularAttackIndicatorDataDynamic(const float An
 		MaterialInstanceDynamic->SetScalarParameterValue(FName{ "Angle" }, Angle);
 		MaterialInstanceDynamic->SetScalarParameterValue(FName{ "InnerRadius" }, InnerRadius);
 	}
+}
+
+void AAttackIndicatorDecal::RemoveAttackIndicator()
+{
+	Destroy();
 }
