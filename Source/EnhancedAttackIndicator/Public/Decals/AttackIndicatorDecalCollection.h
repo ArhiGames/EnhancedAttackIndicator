@@ -33,5 +33,7 @@ public:
 	virtual void SetCircularAttackIndicatorDataDynamic(const float Angle, const float InnerRadius = 0.f) const override;
 	
 	UFUNCTION(BlueprintCallable)
+	virtual void UpdateAttackIndicatorTransform(const FTransform& NewTransform) override;
+	UFUNCTION(BlueprintCallable)
 	virtual void RemoveAttackIndicator() override;
 };

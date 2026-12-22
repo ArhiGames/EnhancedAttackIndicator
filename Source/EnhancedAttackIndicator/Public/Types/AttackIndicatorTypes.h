@@ -9,5 +9,6 @@ UENUM(BlueprintType)
 enum class EAttackIndicatorType : uint8
 {
 	Circle = 0,
+	CircleRing,
 	Texture
 };

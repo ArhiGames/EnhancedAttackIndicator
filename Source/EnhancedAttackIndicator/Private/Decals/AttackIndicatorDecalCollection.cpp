@@ -84,6 +84,11 @@ void AAttackIndicatorDecalCollection::SetCircularAttackIndicatorDataDynamic(cons
 	}
 }
 
+void AAttackIndicatorDecalCollection::UpdateAttackIndicatorTransform(const FTransform& NewTransform)
+{
+	SetActorTransform(NewTransform);
+}
+
 void AAttackIndicatorDecalCollection::RemoveAttackIndicator()
 {
 	Destroy();

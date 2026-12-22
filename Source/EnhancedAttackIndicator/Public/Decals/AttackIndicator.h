@@ -36,7 +36,9 @@ public:
 	 * @param InnerRadius inner part of this radius is not rendered; 0.0 - 0.5 as Radius normally is 0.5
 	 */
 	virtual void SetCircularAttackIndicatorDataDynamic(const float Angle, const float InnerRadius = 0.f) const = 0;
-
+	
+	virtual void UpdateAttackIndicatorTransform(const FTransform& NewTransform) = 0;
+	
 	/**
 	 * Removes the attack indicator from the level
 	 */
