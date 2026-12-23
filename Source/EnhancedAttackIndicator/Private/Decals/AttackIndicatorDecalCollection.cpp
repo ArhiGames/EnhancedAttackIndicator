@@ -88,8 +88,3 @@ void AAttackIndicatorDecalCollection::UpdateAttackIndicatorTransform(const FTran
 {
 	SetActorTransform(NewTransform);
 }
-
-void AAttackIndicatorDecalCollection::RemoveAttackIndicator()
-{
-	Destroy();
-}

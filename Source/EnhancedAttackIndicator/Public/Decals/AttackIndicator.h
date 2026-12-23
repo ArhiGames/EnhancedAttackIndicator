@@ -38,9 +38,4 @@ public:
 	virtual void SetCircularAttackIndicatorDataDynamic(const float Angle, const float InnerRadius = 0.f) const = 0;
 	
 	virtual void UpdateAttackIndicatorTransform(const FTransform& NewTransform) = 0;
-	
-	/**
-	 * Removes the attack indicator from the level
-	 */
-	virtual void RemoveAttackIndicator() = 0;
 };

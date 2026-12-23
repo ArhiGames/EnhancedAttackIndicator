@@ -34,6 +34,4 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void UpdateAttackIndicatorTransform(const FTransform& NewTransform) override;
-	UFUNCTION(BlueprintCallable)
-	virtual void RemoveAttackIndicator() override;
 };

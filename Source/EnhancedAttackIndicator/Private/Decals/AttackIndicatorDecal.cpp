@@ -43,10 +43,7 @@ void AAttackIndicatorDecal::SetCircularAttackIndicatorDataDynamic(const float An
 
 void AAttackIndicatorDecal::UpdateAttackIndicatorTransform(const FTransform& NewTransform)
 {
-	SetActorTransform(NewTransform);
-}
-
-void AAttackIndicatorDecal::RemoveAttackIndicator()
-{
-	Destroy();
+	FTransform Transform = NewTransform;
+	Transform.SetRotation(FQuat::MakeFromRotator(FRotator{ -90.f, Transform.GetRotation().X, Transform.GetRotation().Z }));
+	SetActorTransform(Transform);
 }

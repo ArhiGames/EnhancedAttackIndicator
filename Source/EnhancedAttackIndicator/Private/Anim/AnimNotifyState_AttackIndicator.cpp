@@ -20,6 +20,7 @@ void UAnimNotifyState_AttackIndicator::NotifyBegin(USkeletalMeshComponent* MeshC
 	InstanceProgressInfo.Duration = TotalDuration;
 	InstanceProgressInfo.Elapsed = 0.f;
 	InstanceProgressInfo.AttackIndicator = SpawnAttackIndicator(MeshComp);
+	InstanceProgressInfo.bMayMove = bMayMoveInitially;
 }
 
 void UAnimNotifyState_AttackIndicator::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
@@ -39,10 +40,14 @@ void UAnimNotifyState_AttackIndicator::NotifyTick(USkeletalMeshComponent* MeshCo
 				UpdateDynamicProgress(*InstanceProgressInfo);
 			}
 			
-			if (bAttachToTarget)
+			if (!bAttachToTarget && InstanceProgressInfo->bMayMove)
 			{
-				const FTransform AttackIndicatorTargetTransform = GetAttackIndicatorTargetTransform(MeshComp);
-				InstanceProgressInfo->AttackIndicator->UpdateAttackIndicatorTransform(AttackIndicatorTargetTransform);
+				const float Progress = InstanceProgressInfo->Progress();
+				const FTransform OverrideTransform = GetIndicatorTransformForProgress(MeshComp, Progress);
+				if (!OverrideTransform.Equals(FTransform::Identity, UE_DOUBLE_KINDA_SMALL_NUMBER))
+				{
+					InstanceProgressInfo->AttackIndicator->UpdateAttackIndicatorTransform(OverrideTransform);
+				}
 			}
 		}
 	}
@@ -57,7 +62,8 @@ void UAnimNotifyState_AttackIndicator::NotifyEnd(USkeletalMeshComponent* MeshCom
 	{
 		if (FInstanceProgressInfo* InstanceProgressInfo = ProgressInfo.Find(MeshComp); InstanceProgressInfo->AttackIndicator)
 		{
-			InstanceProgressInfo->AttackIndicator->RemoveAttackIndicator();
+			AActor* IndicatorActor = CastChecked<AActor>(InstanceProgressInfo->AttackIndicator);
+			IndicatorActor->Destroy();
 			InstanceProgressInfo->AttackIndicator = nullptr;
 		}
 	}
@@ -65,61 +71,81 @@ void UAnimNotifyState_AttackIndicator::NotifyEnd(USkeletalMeshComponent* MeshCom
 	ProgressInfo.Remove(MeshComp);
 }
 
+void UAnimNotifyState_AttackIndicator::SetAttackIndicatorMovementState(USkeletalMeshComponent* MeshComp,
+	const bool bNewMovementState)
+{
+	FInstanceProgressInfo* InstanceProgressInfo = ProgressInfo.Find(MeshComp);
+	if (!InstanceProgressInfo)
+	{
+		return;
+	}
+	
+	if (bAttachToTarget)
+	{
+		AActor* AttackIndicatorActor = CastChecked<AActor>(InstanceProgressInfo->AttackIndicator);
+		
+		if (bNewMovementState)
+		{
+			AttackIndicatorActor->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		}
+		else
+		{
+			AActor* AttachmentTarget = GetAttachmentTargetActor(MeshComp);
+			AttackIndicatorActor->AttachToActor(AttachmentTarget, FAttachmentTransformRules::KeepRelativeTransform);
+		}
+	}
+	
+	InstanceProgressInfo->bMayMove = bNewMovementState;
+}
+
 AActor* UAnimNotifyState_AttackIndicator::GetAttachmentTargetActor_Implementation(USkeletalMeshComponent* MeshComp) const
 {
 	return MeshComp->GetOwner();
 }
 
-FTransform UAnimNotifyState_AttackIndicator::GetSpawnTransform_Implementation(USkeletalMeshComponent* MeshComp) const
+FTransform UAnimNotifyState_AttackIndicator::GetIndicatorTransformForProgress_Implementation(
+	USkeletalMeshComponent* MeshComp, const float Progress) const
 {
 	return MeshComp->GetOwner()->GetActorTransform();
 }
 
-FTransform UAnimNotifyState_AttackIndicator::GetAttackIndicatorTargetTransform(USkeletalMeshComponent* MeshComp) const
+IAttackIndicator* UAnimNotifyState_AttackIndicator::SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent) const
 {
-	if (bAttachToTarget)
-	{
-		if (const AActor* TargetActor = GetAttachmentTargetActor(MeshComp))
-		{
-			return TargetActor->GetActorTransform();
-		}
-	}
-	else
-	{
-		return GetSpawnTransform(MeshComp);
-	}
-	
-	return FTransform::Identity;
-}
+	const FTransform AttackIndicatorTargetTransform = GetIndicatorTransformForProgress(SkeletalMeshComponent, 0.f);
 
-IAttackIndicator* UAnimNotifyState_AttackIndicator::SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent)
-{
-	const FTransform AttackIndicatorTargetTransform = GetAttackIndicatorTargetTransform(SkeletalMeshComponent);
+	const UWorld* World = SkeletalMeshComponent->GetWorld();
 	
-	UWorld* World = SkeletalMeshComponent->GetWorld();
+	IAttackIndicator* AttackIndicator = nullptr;
 	if (AttackIndicatorType == EAttackIndicatorType::Circle)
 	{
-		return UAttackIndicatorStatics::CreateCircularAttackIndicator(World, AttackIndicatorMaterialInterface, 
+		AttackIndicator = UAttackIndicatorStatics::CreateCircularAttackIndicator(World, AttackIndicatorMaterialInterface, 
 			AttackIndicatorTargetTransform, Angle, InnerRadius).GetInterface();
 	}
-	
-	if (AttackIndicatorType == EAttackIndicatorType::CircleRing)
+	else if (AttackIndicatorType == EAttackIndicatorType::CircleRing)
 	{
-		return UAttackIndicatorStatics::CreateCircularAttackIndicatorRing(World,AttackIndicatorMaterialInterface, 
+		AttackIndicator = UAttackIndicatorStatics::CreateCircularAttackIndicatorRing(World,AttackIndicatorMaterialInterface, 
 			AttackIndicatorTargetTransform, AttackIndicatorAmount, Angle, InnerRadius).GetInterface();	
 	}
-	
-	if (AttackIndicatorType == EAttackIndicatorType::Texture)
+	else if (AttackIndicatorType == EAttackIndicatorType::Texture)
 	{
-		return UAttackIndicatorStatics::CreateTextureBasedAttackIndicator(World, AttackIndicatorMaterialInterface,
+		AttackIndicator = UAttackIndicatorStatics::CreateTextureBasedAttackIndicator(World, AttackIndicatorMaterialInterface,
 			AttackIndicatorTargetTransform).GetInterface();
 	}
 	
-	return nullptr;
+	if (bAttachToTarget && bMayMoveInitially)
+	{
+		if (AActor* Actor = Cast<AActor>(AttackIndicator))
+		{
+			AActor* AttachmentTarget = GetAttachmentTargetActor(SkeletalMeshComponent);
+			Actor->AttachToActor(AttachmentTarget, FAttachmentTransformRules::KeepRelativeTransform);
+		}
+	}
+	
+	return AttackIndicator;
 }
 
-void UAnimNotifyState_AttackIndicator::UpdateDynamicProgress(const FInstanceProgressInfo& InstanceProgressInfo)
+void UAnimNotifyState_AttackIndicator::UpdateDynamicProgress(const FInstanceProgressInfo& InstanceProgressInfo) const
 {
-	const float Progress = InstanceProgressInfo.Elapsed / InstanceProgressInfo.Duration;
+	const float Progress = InstanceProgressInfo.Progress();
 	InstanceProgressInfo.AttackIndicator->SetIndicatorProgressDynamic(Progress);
 }

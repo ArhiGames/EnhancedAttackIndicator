@@ -29,43 +29,45 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
 	TObjectPtr<UMaterialInterface> AttackIndicatorMaterialInterface;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Circle",
 		meta = (EditCondition = "AttackIndicatorType == EAttackIndicatorType::Circle || AttackIndicatorType == EAttackIndicatorType::CircleRing", EditConditionHides))
 	float Angle = 15.f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Circle",
 		meta = (EditCondition = "AttackIndicatorType == EAttackIndicatorType::Circle || AttackIndicatorType == EAttackIndicatorType::CircleRing", EditConditionHides))
 	float Radius = 0.5f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Circle",
 		meta = (EditCondition = "AttackIndicatorType == EAttackIndicatorType::Circle || AttackIndicatorType == EAttackIndicatorType::CircleRing", EditConditionHides))
 	float InnerRadius = 0.1f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Circle",
 		meta = (EditCondition = "AttackIndicatorType == EAttackIndicatorType::CircleRing", EditConditionHides))
 	int32 AttackIndicatorAmount = 4;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Progress")
 	bool bDynamicProgress = true;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
-	bool bAttachToTarget = false;
 	/** If this is not set to true, you have to manage it yourself. This can easily lead to a tone of decal actors being present in the level but not used */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Progress")
 	bool bRemoveOnEnd = true;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Progress")
 	bool bApplyScaleRateToProgress = true;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Attachment")
+	bool bMayMoveInitially = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Attachment", meta = (EditCondition = "bMayMoveInitially == true"))
+	bool bAttachToTarget = false;
+	
+public:
+	void SetAttackIndicatorMovementState(USkeletalMeshComponent* MeshComp, const bool bNewMovementState);
 	
 protected:
 	UFUNCTION(BlueprintNativeEvent)
 	AActor* GetAttachmentTargetActor(USkeletalMeshComponent* MeshComp) const;
 	UFUNCTION(BlueprintNativeEvent)
-	FTransform GetSpawnTransform(USkeletalMeshComponent* MeshComp) const;
+	FTransform GetIndicatorTransformForProgress(USkeletalMeshComponent* MeshComp, const float Progress) const;
 	
 protected:
 	virtual AActor* GetAttachmentTargetActor_Implementation(USkeletalMeshComponent* MeshComp) const;
-	virtual FTransform GetSpawnTransform_Implementation(USkeletalMeshComponent* MeshComp) const;
-	
-protected:
-	FTransform GetAttackIndicatorTargetTransform(USkeletalMeshComponent* MeshComp) const;
+	virtual FTransform GetIndicatorTransformForProgress_Implementation(USkeletalMeshComponent* MeshComp, const float Progress) const;
 	
 protected:
 	struct FInstanceProgressInfo 
@@ -73,13 +75,19 @@ protected:
 		IAttackIndicator* AttackIndicator = nullptr;
 		float Duration = 1.0f;
 		float Elapsed = 0.f;
+		bool bMayMove = true;
+		
+		float Progress() const
+		{
+			return Elapsed / Duration;
+		}
 	};
 	
 	TMap<TWeakObjectPtr<UMeshComponent>, FInstanceProgressInfo> ProgressInfo{};
 	
 protected:
-	IAttackIndicator* SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent);
+	IAttackIndicator* SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent) const;
 	
 private:
-	void UpdateDynamicProgress(const FInstanceProgressInfo& InstanceProgressInfo);
+	void UpdateDynamicProgress(const FInstanceProgressInfo& InstanceProgressInfo) const;
 };
