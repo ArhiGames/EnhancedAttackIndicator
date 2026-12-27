@@ -8,7 +8,9 @@
 
 UAnimNotifyState_AttackIndicator::UAnimNotifyState_AttackIndicator()
 {
+#if WITH_EDITORONLY_DATA
 	bShouldFireInEditor = false;
+#endif
 }
 
 void UAnimNotifyState_AttackIndicator::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
