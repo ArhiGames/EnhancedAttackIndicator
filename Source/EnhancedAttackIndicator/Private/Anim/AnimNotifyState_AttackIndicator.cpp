@@ -18,11 +18,19 @@ void UAnimNotifyState_AttackIndicator::NotifyBegin(USkeletalMeshComponent* MeshC
 {
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
 	
+	AActor* Owner = MeshComp->GetOwner();
+	
 	FInstanceProgressInfo& InstanceProgressInfo = ProgressInfo.Add(MeshComp);
+	InstanceProgressInfo.AttackIndicatorOwner = Owner;
+	InstanceProgressInfo.AttackIndicator = SpawnAttackIndicator(MeshComp);
 	InstanceProgressInfo.Duration = TotalDuration;
 	InstanceProgressInfo.Elapsed = 0.f;
-	InstanceProgressInfo.AttackIndicator = SpawnAttackIndicator(MeshComp);
 	InstanceProgressInfo.bMayMove = bMayMoveInitially;
+	
+	if (bRemoveWhenOwnerDestroyed && Owner)
+	{
+		Owner->OnDestroyed.AddDynamic(this, &UAnimNotifyState_AttackIndicator::OnOwnerDestroyed);
+	}
 }
 
 void UAnimNotifyState_AttackIndicator::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
@@ -58,19 +66,25 @@ void UAnimNotifyState_AttackIndicator::NotifyTick(USkeletalMeshComponent* MeshCo
 void UAnimNotifyState_AttackIndicator::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
                                             const FAnimNotifyEventReference& EventReference)
 {
-	Super::NotifyEnd(MeshComp, Animation, EventReference);
-	
 	if (bRemoveOnEnd)
 	{
-		if (FInstanceProgressInfo* InstanceProgressInfo = ProgressInfo.Find(MeshComp); InstanceProgressInfo->AttackIndicator)
+		RemoveByMeshComponent(MeshComp);
+	}
+	
+	if (bRemoveWhenOwnerDestroyed)
+	{
+		if (AActor* Owner = MeshComp->GetOwner())
 		{
-			AActor* IndicatorActor = CastChecked<AActor>(InstanceProgressInfo->AttackIndicator);
-			IndicatorActor->Destroy();
-			InstanceProgressInfo->AttackIndicator = nullptr;
+			Owner->OnDestroyed.RemoveAll(this);
 		}
 	}
 	
-	ProgressInfo.Remove(MeshComp);
+	Super::NotifyEnd(MeshComp, Animation, EventReference);
+}
+
+void UAnimNotifyState_AttackIndicator::OnOwnerDestroyed(AActor* Owner)
+{
+	RemoveByOwner(Owner);
 }
 
 void UAnimNotifyState_AttackIndicator::SetAttackIndicatorMovementState(USkeletalMeshComponent* MeshComp,
@@ -109,6 +123,43 @@ FTransform UAnimNotifyState_AttackIndicator::GetIndicatorTransformForProgress_Im
 	USkeletalMeshComponent* MeshComp, const float Progress) const
 {
 	return MeshComp->GetOwner()->GetActorTransform();
+}
+
+void UAnimNotifyState_AttackIndicator::RemoveByMeshComponent(UMeshComponent* MeshComponent)
+{
+	if (FInstanceProgressInfo* InstanceProgressInfo = ProgressInfo.Find(MeshComponent); InstanceProgressInfo)
+	{
+		if (InstanceProgressInfo->AttackIndicator)
+		{
+			AActor* IndicatorActor = CastChecked<AActor>(InstanceProgressInfo->AttackIndicator);
+			IndicatorActor->Destroy();
+			InstanceProgressInfo->AttackIndicator = nullptr;
+			
+		}
+		
+		ProgressInfo.Remove(MeshComponent);
+	}
+}
+
+void UAnimNotifyState_AttackIndicator::RemoveByOwner(AActor* Owner)
+{
+	UMeshComponent* MeshComponentToRemove = nullptr;
+	
+	for (TPair<TWeakObjectPtr<UMeshComponent>, FInstanceProgressInfo>& ProgressInfoPair : ProgressInfo)
+	{
+		FInstanceProgressInfo& InstanceProgressInfo = ProgressInfoPair.Value;
+		if (InstanceProgressInfo.AttackIndicatorOwner == Owner && InstanceProgressInfo.AttackIndicator)
+		{
+			AActor* IndicatorActor = CastChecked<AActor>(InstanceProgressInfo.AttackIndicator);
+			IndicatorActor->Destroy();
+			InstanceProgressInfo.AttackIndicator = nullptr;
+			
+			MeshComponentToRemove = ProgressInfoPair.Key.Get();
+			break;
+		}
+	}
+	
+	ProgressInfo.Remove(MeshComponentToRemove);
 }
 
 IAttackIndicator* UAnimNotifyState_AttackIndicator::SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent) const

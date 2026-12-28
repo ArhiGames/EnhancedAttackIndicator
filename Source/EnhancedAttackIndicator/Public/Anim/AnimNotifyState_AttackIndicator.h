@@ -29,6 +29,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
 	TObjectPtr<UMaterialInterface> AttackIndicatorMaterialInterface;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator")
+	bool bRemoveWhenOwnerDestroyed = true;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Indicator|Circle",
 		meta = (EditCondition = "AttackIndicatorType == EAttackIndicatorType::Circle || AttackIndicatorType == EAttackIndicatorType::CircleRing", EditConditionHides))
 	float Angle = 15.f;
@@ -70,9 +73,14 @@ protected:
 	virtual FTransform GetIndicatorTransformForProgress_Implementation(USkeletalMeshComponent* MeshComp, const float Progress) const;
 	
 protected:
+	void RemoveByMeshComponent(UMeshComponent* MeshComponent);
+	void RemoveByOwner(AActor* Owner);
+	
+protected:
 	struct FInstanceProgressInfo 
 	{
-		IAttackIndicator* AttackIndicator = nullptr;
+		TWeakObjectPtr<AActor> AttackIndicatorOwner;
+		IAttackIndicator* AttackIndicator;
 		float Duration = 1.0f;
 		float Elapsed = 0.f;
 		bool bMayMove = true;
@@ -87,6 +95,10 @@ protected:
 	
 protected:
 	IAttackIndicator* SpawnAttackIndicator(USkeletalMeshComponent* SkeletalMeshComponent) const;
+	
+private:
+	UFUNCTION()
+	void OnOwnerDestroyed(AActor* Owner);
 	
 private:
 	void UpdateDynamicProgress(const FInstanceProgressInfo& InstanceProgressInfo) const;
